@@ -35,6 +35,34 @@ simulator, emulator or a phone on the same Wi-Fi reaches the web app's
 `npm run dev` server without extra setup. Set it to your deployed web app's
 origin for release builds.
 
+### Sign in with Apple
+
+iOS only, using the native sheet (`expo-apple-authentication`). `app.json`
+enables the entitlement (`ios.usesAppleSignIn`), so after pulling run
+`npx expo prebuild --clean --platform ios` before `npx expo run:ios`. The
+backend must have the `APPLE_*` server variables set. Setup, Apple portal
+steps and the test checklist are in the web repo:
+`docs/SIGN_IN_WITH_APPLE.md`.
+
+### Releasing to Google Play
+
+`eas.json`'s `production` profile builds a signed Android App Bundle (`.aab`)
+against `https://app.tayylo.com`; EAS creates and keeps the upload keystore and
+bumps `versionCode` on every build.
+
+```bash
+npx eas-cli@latest login                     # once, with the Expo account that owns the app
+npx eas-cli@latest init                      # once: links the project (adds extra.eas.projectId)
+npx eas-cli@latest build -p android --profile production
+```
+
+Upload the first `.aab` to Play Console by hand (Google requires it); later ones
+can go up with `npx eas-cli@latest submit -p android` once a Play service-account
+key is configured. Release builds (`production`, `preview`) allow HTTPS traffic
+only — see `app.config.js`. The Android manifest blocks permissions the app
+doesn't use (microphone, media read access, overlay); saving images and the
+photo picker work without them.
+
 ### Password-reset links
 
 Reset emails link to the web's `/auth/reset?token=…`. The app also handles

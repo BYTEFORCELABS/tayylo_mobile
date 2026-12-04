@@ -16,35 +16,83 @@ import { colors } from "@/theme/tokens";
 
 type Row = { fullName: string; phone?: string; email?: string; notes?: string };
 
-/** Splits one CSV line, honouring quoted fields that contain commas. */
-function splitCsvLine(line: string): string[] {
-  const out: string[] = [];
+/**
+ * Splits CSV text into records of fields. Quoted fields may contain commas,
+ * doubled quotes ("") and line breaks (notes often do).
+ */
+function splitCsv(text: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
   let cur = "";
   let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+  const endField = () => {
+    record.push(cur.trim());
+    cur = "";
+  };
+  const endRecord = () => {
+    endField();
+    if (record.some(Boolean)) records.push(record);
+    record = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
     if (ch === '"') {
-      if (quoted && line[i + 1] === '"') {
+      if (quoted && text[i + 1] === '"') {
         cur += '"';
         i++;
       } else quoted = !quoted;
-    } else if (ch === "," && !quoted) {
-      out.push(cur.trim());
-      cur = "";
+    } else if (ch === "," && !quoted) endField();
+    else if ((ch === "\n" || ch === "\r") && !quoted) {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      endRecord();
     } else cur += ch;
   }
-  out.push(cur.trim());
-  return out;
+  endRecord();
+  return records;
 }
 
+type Column = "fullName" | "phone" | "email" | "notes";
+
+/** Header names we recognise, including those of Settings → Export's CSV. */
+const HEADER_NAMES: Record<string, Column> = {
+  "full name": "fullName",
+  fullname: "fullName",
+  name: "fullName",
+  phone: "phone",
+  phones: "phone",
+  "phone number": "phone",
+  email: "email",
+  "email address": "email",
+  notes: "notes",
+  note: "notes",
+};
+
+/** Without a header row, columns are read in this order (as the dialog says). */
+const DEFAULT_COLUMNS: Column[] = ["fullName", "phone", "email", "notes"];
+
 function parseCsv(text: string): Row[] {
-  return text
-    .split(/\r?\n/)
-    .map(l => l.trim())
-    .filter(Boolean)
-    .map(splitCsvLine)
-    .map(p => ({ fullName: p[0] || "", phone: p[1] || undefined, email: p[2] || undefined, notes: p[3] || undefined }))
-    .filter(r => r.fullName && r.fullName.toLowerCase() !== "full name" && r.fullName.toLowerCase() !== "name");
+  const records = splitCsv(text);
+  if (records.length === 0) return [];
+
+  // A header row (such as an exported file's "Full Name,Phone,Email,Tags,…")
+  // says where each column is; columns we don't import, like Tags, are skipped.
+  const header = records[0].map(h => HEADER_NAMES[h.toLowerCase()]);
+  const hasHeader = header[0] === "fullName";
+  const columns: (Column | undefined)[] = hasHeader ? header : DEFAULT_COLUMNS;
+
+  return (hasHeader ? records.slice(1) : records)
+    .map(fields => {
+      const row: Row = { fullName: "" };
+      columns.forEach((col, i) => {
+        const value = fields[i]?.trim();
+        if (!col || !value) return;
+        // An exported client with several numbers has them as "a, b"; the
+        // import takes one number per client, so keep the first.
+        row[col] = col === "phone" ? value.split(",")[0].trim() : value;
+      });
+      return row;
+    })
+    .filter(r => r.fullName);
 }
 
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -55,7 +103,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       open={open}
       onOpenChange={onOpenChange}
       title="Import clients"
-      description="One client per row: name, phone, email, notes. Only the name is required."
+      description="One client per row: name, phone, email, notes. Only the name is required. A CSV exported from Tayylo works as it is."
     >
       <ImportForm onOpenChange={onOpenChange} />
     </Dialog>
