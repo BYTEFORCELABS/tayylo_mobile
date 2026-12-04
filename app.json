@@ -2,6 +2,7 @@
   "expo": {
     "name": "Tayylo",
     "slug": "tayylo",
+    "owner": "cyberzik-technologies",
     "scheme": "tayylo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -83,6 +84,11 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7d9c8d56-9055-4e1f-858b-495f45b7461a"
+      }
     }
   }
 }
