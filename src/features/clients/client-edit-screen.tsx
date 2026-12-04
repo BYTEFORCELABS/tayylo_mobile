@@ -77,8 +77,11 @@ export function ClientEditScreen() {
       await customerRepo.update(clientId, {
         fullName: name.trim(),
         phones: phone.trim() ? [phone.trim(), ...otherPhones] : otherPhones,
-        email: email.trim() || undefined,
-        notes: notes.trim() || undefined,
+        // Send "" (not undefined) for a cleared field: JSON drops undefined
+        // keys, so the server would never hear that it was emptied. The Notes
+        // tab clears notes the same way.
+        email: email.trim(),
+        notes: notes.trim(),
         tags: pending && !tags.includes(pending) ? [...tags, pending] : tags,
       });
       toast.success("Client updated");

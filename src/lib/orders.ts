@@ -114,3 +114,19 @@ export function clientDeletionBlockers(orders: DeletableOrderShape[]) {
   );
   return { activeOrders, outstandingMinor, canDelete: activeOrders === 0 && outstandingMinor === 0 };
 }
+
+/** Order numbers start here, as they always have (#1010 is a studio's first order). */
+const FIRST_ORDER_NUMBER = 1010;
+
+/**
+ * The number for a studio's next order: one past the highest number it has
+ * used, so invoice and receipt numbers (INV-/RCT-<number>) never repeat.
+ * Deleted orders' numbers are not reused unless they were the highest.
+ */
+export function nextOrderNumber(orders: Pick<Order, "number">[]): string {
+  const highest = orders.reduce((max, o) => {
+    const n = Number.parseInt(o.number, 10);
+    return Number.isFinite(n) && n > max ? n : max;
+  }, FIRST_ORDER_NUMBER - 1);
+  return String(highest + 1);
+}

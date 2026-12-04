@@ -24,13 +24,13 @@ import { Text } from "@/components/ui/text";
 import { toast } from "@/components/ui/toast";
 import { customerRepo, measurementRepo, orderRepo } from "@/lib/api/repos";
 import { getQueryData, qk, useCustomers, useOrders } from "@/lib/api/query";
-import { isActive, PAYMENT_METHODS } from "@/lib/orders";
+import { isActive, nextOrderNumber, PAYMENT_METHODS } from "@/lib/orders";
 import { useBusiness } from "@/lib/use-business";
 import { currencySymbol, daysUntil, formatMoney } from "@/lib/format";
 import { parseCaption, type MaterialKind } from "@/lib/fabrics";
 import { resolveImage } from "@/lib/static-images";
 import { alpha, colors, hairline, radii, shadows } from "@/theme/tokens";
-import type { Customer } from "@/types";
+import type { Customer, Order } from "@/types";
 import { AddMaterialSheet, materialThumbnail } from "./materials";
 
 const DUE_PRESETS = [
@@ -40,11 +40,11 @@ const DUE_PRESETS = [
   { label: "1 month", days: 30 },
 ];
 
-/** Client-side ids / number for a new order (same scheme as the web; the API stores them). */
-function newOrderMeta(dueDate: string) {
+/** Client-side ids / number for a new order (the API stores them). */
+function newOrderMeta(dueDate: string, existing: Order[]) {
   const now = Date.now();
   return {
-    number: String(1010 + Math.floor(Math.random() * 90)),
+    number: nextOrderNumber(existing),
     dueAt: (dueDate ? fromLocalISO(dueDate) : fromLocalISO(addDaysISO(14))).toISOString(),
     itemId: `oi-${now}`,
     paymentId: `pay-${now}`,
@@ -121,8 +121,13 @@ export function NewOrderScreen() {
 
     setSaving(true);
     try {
-      const latest = await measurementRepo.getLatest(client.id).catch(() => null);
-      const meta = newOrderMeta(dueDate);
+      // Number against the server's current list, so an order made on another
+      // device since this screen loaded is counted; fall back to the cache offline.
+      const [latest, existing] = await Promise.all([
+        measurementRepo.getLatest(client.id).catch(() => null),
+        orderRepo.list().catch(() => ordersQ.data ?? []),
+      ]);
+      const meta = newOrderMeta(dueDate, existing);
       const order = await orderRepo.create({
         customerId: client.id,
         customerName: client.fullName,
