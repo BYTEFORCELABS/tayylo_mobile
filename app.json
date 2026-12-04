@@ -29,7 +29,15 @@
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },
       "softwareKeyboardLayoutMode": "resize",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -50,7 +58,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Tayylo uses your photos so you can add client, fabric and style pictures.",
-          "cameraPermission": "Tayylo uses the camera so you can photograph clients, fabrics and styles."
+          "cameraPermission": "Tayylo uses the camera so you can photograph clients, fabrics and styles.",
+          "microphonePermission": false
         }
       ],
       [
@@ -58,7 +67,8 @@
         {
           "photosPermission": "Tayylo uses your photos so you can add client, fabric and style pictures.",
           "savePhotosPermission": "Tayylo saves measurement cards, invoices and receipts to your photos.",
-          "isAccessMediaLocationEnabled": false
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": []
         }
       ],
       [
