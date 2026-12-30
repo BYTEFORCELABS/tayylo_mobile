@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiRequestError, NetworkError } from "@/lib/api/http";
 import { queryClient, toKey } from "@/lib/api/query";
 import { signInMethodsRepo } from "@/lib/api/repos";
+import { APPLE_SIGN_IN_ENABLED } from "@/lib/auth/providers";
 import { AppleSignInCancelled, isAppleSignInAvailable, linkApple, SignInError } from "@/lib/auth/session";
 
 function AppleGlyph({ size = 18, color = "#000" }: { size?: number; color?: string }) {
@@ -28,7 +29,13 @@ function AppleGlyph({ size = 18, color = "#000" }: { size?: number; color?: stri
 
 const KEY = toKey("sign-in-methods");
 
+// Hidden while Sign in with Apple is switched off (src/lib/auth/providers.ts).
 export function SignInMethodsSection({ style }: { style?: StyleProp<ViewStyle> }) {
+  if (!APPLE_SIGN_IN_ENABLED) return null;
+  return <AppleSignInRow style={style} />;
+}
+
+function AppleSignInRow({ style }: { style?: StyleProp<ViewStyle> }) {
   const { data } = useQuery({ queryKey: KEY, queryFn: signInMethodsRepo.get, staleTime: 60_000 });
   const [available, setAvailable] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
