@@ -24,6 +24,7 @@ import {
   signInWithApple,
   SignInError,
 } from "@/lib/auth/session";
+import { APPLE_SIGN_IN_ENABLED, GOOGLE_SIGN_IN_ENABLED, SOCIAL_SIGN_IN_ENABLED } from "@/lib/auth/providers";
 import { colors, radii } from "@/theme/tokens";
 
 type Mode = "signin" | "signup" | "reset";
@@ -63,6 +64,7 @@ export default function AuthScreen() {
   const [appleLoading, setAppleLoading] = React.useState(false);
 
   React.useEffect(() => {
+    if (!APPLE_SIGN_IN_ENABLED) return;
     let alive = true;
     isAppleSignInAvailable().then(ok => alive && setAppleAvailable(ok));
     return () => {
@@ -296,7 +298,8 @@ export default function AuthScreen() {
                   </Text>
                 </Pressable>
               </View>
-            ) : (
+            ) : SOCIAL_SIGN_IN_ENABLED ? (
+              // Social sign-in is switched off in src/lib/auth/providers.ts.
               <>
                 <View style={styles.divider}>
                   <View style={styles.rule} />
@@ -306,7 +309,8 @@ export default function AuthScreen() {
                   <View style={styles.rule} />
                 </View>
                 <View style={{ gap: 12 }}>
-                  {appleAvailable &&
+                  {APPLE_SIGN_IN_ENABLED &&
+                    appleAvailable &&
                     (appleLoading ? (
                       // Apple's native button can't show progress — same size and colour, with our loader.
                       <View style={styles.appleBusy} accessibilityRole="progressbar" accessibilityLabel="Signing in with Apple">
@@ -322,12 +326,14 @@ export default function AuthScreen() {
                         onPress={handleApple}
                       />
                     ))}
-                  <Button variant="secondary" size="lg" block leading={<GoogleIcon />} disabled={appleLoading} onPress={handleGoogle}>
-                    Continue with Google
-                  </Button>
+                  {GOOGLE_SIGN_IN_ENABLED && (
+                    <Button variant="secondary" size="lg" block leading={<GoogleIcon />} disabled={appleLoading} onPress={handleGoogle}>
+                      Continue with Google
+                    </Button>
+                  )}
                 </View>
               </>
-            )}
+            ) : null}
           </View>
         )}
       </Animated.View>
